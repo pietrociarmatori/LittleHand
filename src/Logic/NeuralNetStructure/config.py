@@ -10,6 +10,7 @@ class NetArchitectureConfiguration:
     swiglu2_hidden_size: int = 86
     swiglu2_output_size: int = 64
 
+    # TWEAK THIS IF YOU WANT TO CHANGE THE NUMBER OF RECOGNISED HAND GESTURES
     net_output_size: int = 24
 
     # fine grained configurations
