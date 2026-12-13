@@ -1,0 +1,31 @@
+# Intellij
+.idea/
+*.iml
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Conda
+.conda/
+envs/
+venvs/
+.venv/
+
+# Temp files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env*
+!.env.example
+secrets/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
