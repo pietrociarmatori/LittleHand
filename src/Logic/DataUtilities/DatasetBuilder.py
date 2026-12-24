@@ -36,16 +36,16 @@ class DatasetBuilder(LandmarkDetectorClientInterface):
         self.result_array.append(normalized_hand_landmark)
 
     def build_dataset(self):
-        # TODO: cerca i vettori che sono i più simili tra loro (con similarità del coseno sopra un
-        #       threshold) e per ogni coppia di più simili eliminane uno, così eviti esempi ridondanti
+        # TODO: find the vectors that are most similar to each other (with a cosine similarity above a
+        #       threshold) and, for each such pair, remove one of them to avoid redundant examples
 
         for coordinate in self.result_array:
             print(f"input: {coordinate} output: {self.gesture_encoding}")
             self.capture_gesture_counter += 1
         print(f"Campioni per mano {self.gesture_name}: {self.capture_gesture_counter}")
 
-        # chiedi se utente è soddisfatto della lista, se si, salva in self.csv_training_dataset_path
-        # la coppia [Landmark, Target] (il salvataggio avviene tramite append)
+        # Ask if the user is satisfied with the list; if so, save the [Landmark, Target] pair to
+        # `self.csv_training_dataset_path` (the data is saved by appending).
         user_answer = input("La lista di coordinate è soddisfacente? s/n")
         if user_answer.lower() == "s":
             with open(self.csv_training_dataset_path, 'a', newline="", encoding="utf-8") as csv_file:
@@ -58,8 +58,8 @@ class DatasetBuilder(LandmarkDetectorClientInterface):
                     # write the dict
                     writer.writerow(csv_row)
 
-            # stampa in file self.representation_quotas_path [self.gesture_name, self.capture_gesture_counter]
-            #  il salvataggio avviene prima leggendo e poi scrivendo (le cifre si sommano e aggiornano)
+            # print to the file self.representation_quotas_path: [self.gesture_name, self.capture_gesture_counter]
+            # saving is performed by first reading and then writing (the values are added together and updated)
             with open(self.representation_quotas_path, 'r', encoding="utf-8") as file:
                 lines = file.readlines()
                 updated_lines = []
