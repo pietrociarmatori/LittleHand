@@ -52,6 +52,9 @@ class LandmarkDetector(DataCollectorInterface):
 
         self.running = True
 
+    def set_running(self, running: bool):
+        self.running = running
+
     def _capture_landmarks(self,
                            current_result: HandLandmarkerResult,
                            output_image: mp.Image,
@@ -103,7 +106,7 @@ class LandmarkDetector(DataCollectorInterface):
             print("Cannot open camera")
             exit()
 
-        # Create a hand landmarker instance with the live stream mode:
+        # create a hand landmarker instance with the live stream mode:
         options = HandLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=os.path.abspath(self.hand_landmarker_model_path)),
             running_mode=RunningMode.LIVE_STREAM,
@@ -112,21 +115,21 @@ class LandmarkDetector(DataCollectorInterface):
         )
         with HandLandmarker.create_from_options(options) as land_marker:
             while self.running:
-                # Capture frame by frame
+                # capture frame by frame
                 ret, frame = cap.read()
 
-                # If frame is read correctly ret is True
+                # if frame is read correctly ret is True
                 if not ret:
                     print("Can't receive frame (stream end?). Exiting...")
                     break
 
                 mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)
-                # Get frame in ms
+                # get frame in ms
                 current_timestamp = int(time.time() * 1000)
                 land_marker.detect_async(mp_image, current_timestamp)
 
                 if self.apply_landmarks:
-                    # Apply hand landmarks on frame
+                    # apply hand landmarks on frame
                     if self.latest_result is not None and self.latest_result.hand_landmarks:
                         for hand_landmarks in self.latest_result.hand_landmarks:
                             self.mp_drawing.draw_landmarks(
@@ -137,31 +140,32 @@ class LandmarkDetector(DataCollectorInterface):
                                 self.mp_drawing_styles.get_default_hand_connections_style()
                             )
 
-                # The frames are horizontally flipped, so I flip them back
+                # the frames are horizontally flipped, so I flip them back
                 flipped_frame = cv.flip(frame, flipCode=1)
 
                 cv.imshow('frame', flipped_frame)
 
-                # TODO: viene rimpiazzato da un set() di running dall'esterno (quindi avremo bisogno di un setter)
+                # or set self.running from outside with the setter
                 if cv.waitKey(1) == ord('q'):
                     self.running = False
                 time.sleep(self.time_skip)
 
-        # Free resources
+        # free resources
         cap.release()
         cv.destroyAllWindows()
-        self.running = True  # nel caso si volesse usare lo stesso oggetto per una seconda raccolta
+        self.running = True  # in case one wished to use the same object for a second landmark collection round
 
 
 """
-_capture_landmarks è settato come result_callback della classe che si occupa di rilevare gli hand landmarks dal frame,
-il result_callback è chiamato in maniera asincrona. Non c'è però pericolo che mentre _capture_landmarks esegue, la 
-classe che rileva gli hand landmarks nel frattempo, rilevando un altro frame, chiami in maniera asincrona un altro
-call_back (portando quindi al bisogno di gestione di accesso concorrente a latest_result). Il motivo è che Google ha 
-implementato un dispatcher che crea una callback queue e che quindi evita call_back concorrenti. L'implementazione 
-del dispatcher è questa:
+_capture_landmarks is set as the result_callback for the class responsible for detecting hand landmarks from a frame; 
+the result_callback is invoked asynchronously. However, there is no risk that—while _capture_landmarks is executing—the 
+hand-landmark detection class might process another frame and asynchronously trigger a subsequent callback (which would 
+otherwise necessitate managing concurrent access to latest_result). This is because Google has implemented a dispatcher 
+that creates a callback queue, thereby preventing concurrent callbacks. The implementation of this dispatcher is as 
+follows:
+
 https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/python/core/async_result_dispatcher.py
-Questo è il metodo che si occupa di mantenere in fila i call back:
+This is the method responsible for keeping the callbacks in line:
 
 def _dispatcher_loop(self) -> None:
     # The main loop for the dispatcher thread.
@@ -181,10 +185,10 @@ def _dispatcher_loop(self) -> None:
         # Pipe might error during shutdown. Ignore.
         continue
 
-Pertanto, anche se vengono elaborati ulteriori fotogrammi mentre show_result è in esecuzione, i relativi callback 
-vengono accodati ed eseguiti in sequenza, anziché simultaneamente.
+Therefore, even if additional frames are processed while `show_result` is running, the corresponding callbacks are 
+queued and executed sequentially, rather than simultaneously.
 
-Oltre ciò, già che ci sono, appunto qui dove Google riporta quale posizione nella lista di landmarks
-corrisponde a quale coordinata:
+Furthermore—while I’m at it—here is where Google specifies which position in the list of landmarks corresponds to which 
+coordinate:
 https://ai.google.dev/edge/api/mediapipe/python/mp/tasks/vision/drawing_styles/hand_landmarker/HandLandmark
 """
